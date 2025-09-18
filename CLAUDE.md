@@ -772,6 +772,52 @@ tom_dev/
 └── results/                        # Evaluation outputs
 ```
 
+## GPU Device Management Issues
+
+### Common Problem: "Expected all tensors to be on the same device, but found at least two devices, cpu and cuda:0!"
+
+**Root Cause**: Model loads on one device (CPU/CUDA) but input tensors are on a different device.
+
+**What We've Tried**:
+1. ❌ **Contradictory device configuration** (behavioral_config.py lines 16-17):
+   ```python
+   device_map: str = "cpu"     # Forces model to CPU
+   device: str = "cuda"        # But generation expects CUDA
+   ```
+
+2. ❌ **Missing tensor device placement** (behavioral_eval.py line 280):
+   ```python
+   input_ids = tokenizer(...).input_ids  # On CPU by default
+   # Missing: .to(model.device)
+   ```
+
+3. ❌ **No device handling in generation** (behavioral_utils.py line 41):
+   ```python
+   generated_ids = model.generate(input_ids.repeat(...))  # Wrong device
+   ```
+
+**Solutions Attempted**:
+- ✅ Fixed contradictory device_map/device settings (cpu vs cuda conflict)
+- ✅ Added proper tensor device placement before generation  
+- ✅ Ensured model.cfg.device consistency throughout pipeline (not model.device)
+
+**Working Fix**:
+```python
+# In behavioral evaluation (behavioral_eval.py line 280)
+input_ids = tokenizer(prompt, return_tensors="pt").input_ids.to(model.cfg.device)
+
+# In model config (behavioral_config.py lines 16-17)
+device_map: str = "cpu"   # Use consistent device settings
+device: str = "cpu"       # Match device_map for single-device setup
+```
+
+**Prevention**: Always verify `model.device` matches `input_tensor.device` before generation calls.
+
+**CPU-Only Environment**: 
+- Use `device: "cpu"` and `device_map: "cpu"` in behavioral_config.py  
+- No CUDA operations will be attempted
+- Significantly slower but functional for testing
+
 # Workflow
 - Be sure to typecheck when you’re done making a series of code changes
 - Prefer running single tests, and not the whole test suite, for performance

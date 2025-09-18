@@ -13,7 +13,8 @@ class BehavioralConfig:
     
     # Model settings
     models: List[str]
-    device_map: str = "cuda:0"  # e.g., "cuda:0" or "auto"    
+    device_map: str = "cpu"     # Use CPU for environments without CUDA
+    device: str = "cpu"         # Target device for model and tensors  
     n_devices: int = 1
     
     # Experimental parameters

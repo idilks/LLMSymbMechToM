@@ -58,8 +58,9 @@ def create_experiment_config(model_name: str, config: BehavioralConfig, **kwargs
     
     model_config = ModelConfig(
         model_type=model_name,
-        device_map={"": "cuda:0"},  # Force single device
-        n_devices=1  # Force single device
+        device_map=config.device_map,
+        device=config.device, 
+        n_devices=config.n_devices
     )
     
     generation_config = GenerationConfig(
@@ -176,8 +177,7 @@ def create_config_from_args(args) -> BehavioralConfig:
     if args.context_types:
         config.context_types = args.context_types
     
-    # Device and logging settings - force single device
-    config.device_map = {"": "cuda:0"}  # Force everything to cuda:0
+    # Device and logging settings (using defaults from BehavioralConfig)
     config.save_dir = args.save_dir
     config.wandb_project = args.wandb_project
     config.wandb_entity = args.wandb_entity
@@ -277,7 +277,7 @@ def run_model_evaluation(
                         
                         for behavioral_prompt in behavioral_prompts:
                             # Use single prompt from minimal behavioral generator  
-                            input_ids = tokenizer(behavioral_prompt.text, return_tensors="pt").input_ids
+                            input_ids = tokenizer(behavioral_prompt.text, return_tensors="pt").input_ids.to(model.cfg.device)
                             
                             # Handle different answer formats from minimal generator
                             expected_answer = behavioral_prompt.expected_answer

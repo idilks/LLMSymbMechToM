@@ -36,7 +36,7 @@ class BehavioralEvaluator:
     ) -> Dict[str, Any]:
         """Generate responses and evaluate accuracy for belief/world questions."""
         
-        # Generate responses - leave on CPU, let model dispatch handle device placement
+        # Generate responses - ensure tensors are on model device
         generated_ids = model.generate(
             input_ids.repeat(self.config.samples_per_condition, 1),
             max_new_tokens=self.config.max_new_tokens,
